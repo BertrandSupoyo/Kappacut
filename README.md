@@ -1,10 +1,34 @@
 # Kappacut
 
-Find short-form clips in long videos — transcribe with Groq Whisper, pick the best
-moments with an LLM (Groq free tier by default, Claude optionally), then reframe,
-caption, color-grade and render them. Self-hosted, multi-user, open signup.
+**Self-hosted video clipping** · Python / FastAPI / React / PostgreSQL / Redis
+
+Upload a recording, review suggested highlights in the editor and render captioned clips. Kappacut uses Whisper for transcription and a language model to identify candidate segments.
+
+[Run locally](#running-it) · [Deployment guide](DEPLOY.md)
+
+## How a recording becomes a clip
+
+| Stage | Implementation |
+| --- | --- |
+| Upload and review | The [web client](frontend/) lets users manage projects and edit clips. |
+| Queue work | The [API and worker](app/) manage accounts, quotas and background jobs. |
+| Analyze and render | The [pipeline](pipeline.py) calls the [media engine](kappacut.py) to select, reframe and caption clips. |
+
+Read the [deployment checklist](DEPLOY.md) before opening registration. Self-hosting still requires external API access for the default transcription and selection workflow.
 
 ## Architecture
+
+```mermaid
+flowchart TD
+    UI[React editor] --> API[FastAPI]
+    API --> DB[(PostgreSQL)]
+    API --> Queue[Redis job queue]
+    Queue --> Worker[arq worker]
+    Worker --> Pipeline[Analysis and rendering]
+    Worker --> DB
+```
+
+Follow a job from [submission](app/jobs.py) through [queueing](app/queue.py) to [worker execution](app/worker.py).
 
 FastAPI (`app/`) + async SQLAlchemy + Postgres + Redis + an `arq` worker + a React/Vite
 frontend (`frontend/`), served behind Caddy with resumable uploads via `tusd`. Everything
